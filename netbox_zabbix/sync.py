@@ -451,6 +451,7 @@ class SonicNetboxZabbix:
                         self.zabbix.host_update_inventory(
                             hostid=zabbix_servers[name]["hostid"],
                             inventory=inventory,
+                            discovered=str(zabbix_servers[name].get("flags")) == "4",
                         )
                     except Exception as e:  # noqa: BLE001 - one bad host must not abort the sync
                         self.log.error(f"Unable to update inventory for {name}: {e}")

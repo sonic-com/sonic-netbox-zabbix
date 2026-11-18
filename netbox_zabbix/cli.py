@@ -106,10 +106,35 @@ def setup_logging(config):
     return log
 
 
+class ErrorCounter(logging.Handler):
+    """Count ERROR-and-above records so main() can set the exit code."""
+
+    def __init__(self):
+        super().__init__(level=logging.ERROR)
+        self.count = 0
+
+    def emit(self, record):
+        self.count += 1
+
+
 def main():
-    """Run SonicNetboxZabbix CLI with sys.argv from the command line."""
+    """Run SonicNetboxZabbix CLI with sys.argv from the command line.
+
+    Returns 0 and prints "no errors" to stdout when the run logged no
+    ERROR-level messages; returns 1 otherwise. The console-script wrapper
+    passes the return value to sys.exit(), so cron/kairos see it as the
+    exit code.
+    """
     # Imported lazily to avoid a circular import (sync imports from cli).
     from netbox_zabbix.sync import SonicNetboxZabbix
 
+    error_counter = ErrorCounter()
+    logging.getLogger("netbox_zabbix").addHandler(error_counter)
+
     app = SonicNetboxZabbix()
     app.run()
+
+    if error_counter.count:
+        return 1
+    print("no errors")
+    return 0
