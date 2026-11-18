@@ -101,10 +101,15 @@ class ZabbixClient:
         self.log.debug(f"{hostid}:response: {pformat(response)}")
         return deduped
 
-    def host_update_inventory(self, hostid, inventory):
+    def host_update_inventory(self, hostid, inventory, discovered=False):
         # Force inventory_mode to Automatic (1) so hosts whose inventory is
         # disabled (-1) or manual (0) accept the update instead of rejecting it.
-        response = self.api.host.update(hostid=hostid, inventory_mode=1, inventory=inventory)
+        # Discovered hosts (flags=4) inherit inventory_mode from their host
+        # prototype; Zabbix rejects setting it on them.
+        if discovered:
+            response = self.api.host.update(hostid=hostid, inventory=inventory)
+        else:
+            response = self.api.host.update(hostid=hostid, inventory_mode=1, inventory=inventory)
         self.log.debug(f"{hostid}:response: {pformat(response)}")
         return response
 
