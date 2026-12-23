@@ -6,6 +6,24 @@ from pprint import pformat
 import pynetbox
 
 
+def flatten_select_cfs(records: list) -> list:
+    """Flatten select custom fields on records to their raw values, in place.
+
+    NetBox 4.7+ returns (multi)select custom fields as {"value", "label"}
+    but only accepts the raw value on write, and pynetbox < 7.9 echoes the
+    object back on save(). Restores the pre-4.7 shape. No-op on older NetBox.
+    """
+
+    def raw(v):
+        return v["value"] if isinstance(v, dict) and v.keys() == {"value", "label"} else v
+
+    for record in records:
+        cfs = record.custom_fields or {}
+        for k, v in cfs.items():
+            cfs[k] = [raw(x) for x in v] if isinstance(v, list) else raw(v)
+    return records
+
+
 class NetboxClient:
     """Utils for Netbox stuff."""
 
@@ -55,7 +73,9 @@ class NetboxClient:
     def get_devices_juniper_noc(self) -> list:
         self.log.debug("Get Active/Staged NOC Junipers")
         # https://netbox.noc.sonic.net/dcim/devices/?status=active&status=staged&manufacturer_id=5&tenant_id=5
-        return list(self.devices.filter(manufacturer="juniper", tenant=["noc"], status=["active", "staged"]))
+        return flatten_select_cfs(
+            list(self.devices.filter(manufacturer="juniper", tenant=["noc"], status=["active", "staged"]))
+        )
 
     ##########################
     # Hosts == VMs + Devices #
@@ -65,7 +85,7 @@ class NetboxClient:
         self.log.debug("Get all hosts")
         vms = self.get_vms_all()
         devices = self.get_devices_all()
-        return list(vms) + list(devices)
+        return flatten_select_cfs(list(vms) + list(devices))
 
     @functools.cache
     def get_hosts_active_soc_server(self) -> list:
