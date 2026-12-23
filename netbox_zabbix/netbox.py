@@ -53,8 +53,7 @@ class NetboxClient:
     @functools.cache
     def get_vms_active_soc_server(self) -> list:
         self.log.debug("Get active SOC server VMs")
-        vms = self.get_vms_all()
-        return list(vms.filter(role="server", tenant="soc", status="active"))
+        return list(self.vms.filter(role="server", tenant="soc", status="active"))
 
     ####################
     # Physical Devices #
@@ -92,7 +91,7 @@ class NetboxClient:
         self.log.debug("Get all active soc server hosts")
         vms = self.get_vms_active_soc_server()
         devices = self.get_devices_active_soc_server()
-        return list(vms) + list(devices)
+        return flatten_select_cfs(list(vms) + list(devices))
 
     #####################
     # Organization Info #
